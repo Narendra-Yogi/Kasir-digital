@@ -18,6 +18,9 @@ return new class extends Migration
             $table->enum('category', ['belanja_harian', 'operasional', 'gaji', 'lainnya'])
                 ->default('belanja_harian')
                 ->comment('Kategori pengeluaran usaha');
+            $table->enum('sumber_dana', ['laci_kasir', 'uang_luar'])
+                ->default('uang_luar')
+                ->comment('Asal uang: laci_kasir (mengurangi kas laci) atau uang_luar (kas owner/transfer)');
             $table->unsignedBigInteger('amount')->comment('Nominal pengeluaran dalam Rupiah');
             $table->string('notes')->nullable()->comment('Keterangan tambahan (opsional)');
             $table->foreignId('created_by')->constrained('pengguna')->restrictOnDelete()->comment('ID pengguna pencatat pengeluaran');
@@ -26,6 +29,7 @@ return new class extends Migration
 
             $table->index('date');
             $table->index(['date', 'category']);
+            $table->index(['date', 'sumber_dana']);
         });
     }
 
@@ -37,4 +41,3 @@ return new class extends Migration
         Schema::dropIfExists('pengeluaran');
     }
 };
-

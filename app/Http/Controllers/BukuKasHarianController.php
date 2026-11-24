@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\BukuKasHarian;
 use App\Models\Pengeluaran;
 use App\Models\Pesanan;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class BukuKasHarianController extends Controller
 {
@@ -14,105 +16,105 @@ class BukuKasHarianController extends Controller
      */
     public function index()
     {
-        $today = date('Y-m-d');
+        $today = now()->toDateString();
 
-        $alreadyClosed = BukuKasHarian::with(['user' => fn ($query) => $query->withTrashed()])
-            ->where('date', $today)->first();
-        $historyLogs = BukuKasHarian::with(['user' => fn ($query) => $query->withTrashed()])
-            ->latest('date')->get();
+        $kasHariIni = BukuKasHarian::with(['user' => fn($query) => $query->withTrashed()])
+            ->where('date', $today)
+            ->first();
 
-        // Variabel kalkulasi real-time sistem hari ini (jika belum ditutup)
-        $systemCashSales = 0;
-        $systemQrisSales = 0;
-        $systemExpenses = 0;
+        $historyLogs = BukuKasHarian::with(['user' => fn($query) => $query->withTrashed()])
+            ->where('status', 'closed')
+            ->latest('date')
+            ->get();
 
-        if (! $alreadyClosed) {
-            // Jumlah Penjualan Tunai Sukses Hari Ini
-            $systemCashSales = Pesanan::whereDate('created_at', $today)
-                ->where('status', 'success')
-                ->where('payment_method', 'cash')
-                ->sum('total_amount');
+        // Data real-time sistem hari ini (penjualan tunai, QRIS, pengeluaran laci)
+        $dataSistem = $this->hitungDataSistem($today);
 
-            // Jumlah Penjualan QRIS Sukses Hari Ini
-            $systemQrisSales = Pesanan::whereDate('created_at', $today)
-                ->where('status', 'success')
-                ->where('payment_method', 'qris')
-                ->sum('total_amount');
+        // Daftar pengeluaran yang diambil dari laci kasir hari ini
+        $pengeluaranLaciHariIni = Pengeluaran::with('user')
+            ->whereDate('date', $today)
+            ->where('sumber_dana', 'laci_kasir')
+            ->latest()
+            ->get();
 
-            // Jumlah Pengeluaran Toko Hari Ini
-            $systemExpenses = Pengeluaran::whereDate('date', $today)
-                ->sum('amount');
-        }
-
-        return view('buku_kas_harian.index', compact(
-            'alreadyClosed',
+        return View('buku_kas_harian.index', compact(
+            'kasHariIni',
             'historyLogs',
-            'systemCashSales',
-            'systemQrisSales',
-            'systemExpenses',
+            'dataSistem',
+            'pengeluaranLaciHariIni',
             'today'
         ));
     }
 
     /**
-     * Menyimpan Tutup Buku Kasir Harian baru
+     * Pagi hari: kasir membuka laci dan mengisi modal awal.
      */
-    public function store(Request $request)
+    public function buka(Request $request): RedirectResponse
     {
-        $today = date('Y-m-d');
+        $today = now()->toDateString();
 
-        // Validasi pembatasan ganda penutupan buku pada hari yang sama
         if (BukuKasHarian::where('date', $today)->exists()) {
-            return back()->with('error', 'Laporan tutup buku kasir hari ini sudah dibuat sebelumnya.');
+            return back()->with('error', 'Kasir hari ini sudah dibuka sebelumnya.');
         }
 
-        // Bersihkan tanda titik ribuan dari input uang sebelum divalidasi
         $request->merge([
-            'actual_cash' => str_replace('.', '', $request->actual_cash),
-            'starting_cash' => str_replace('.', '', $request->starting_cash),
+            'starting_cash' => str_replace('.', '', (string) $request->starting_cash),
         ]);
 
-        // Validasi input data uang laci: modal awal diisi manual (keputusan v2)
         $request->validate([
             'starting_cash' => 'required|numeric|min:0',
-            'actual_cash' => 'required|numeric|min:0',
-            'notes' => 'nullable|string|max:1000',
         ]);
 
-        // Rekalkulasi data keuangan sistem untuk memvalidasi input di server
-        $systemCashSales = Pesanan::whereDate('created_at', $today)
-            ->where('status', 'success')
-            ->where('payment_method', 'cash')
-            ->sum('total_amount');
-
-        $systemQrisSales = Pesanan::whereDate('created_at', $today)
-            ->where('status', 'success')
-            ->where('payment_method', 'qris')
-            ->sum('total_amount');
-
-        $systemExpenses = Pengeluaran::whereDate('date', $today)
-            ->sum('amount');
-
-        // Modal awal diisi manual oleh kasir (v2), bukan otomatis dari pengeluaran
-        $startingCash = (int) $request->starting_cash;
-
-        // Hitung estimasi kas teoritis sistem: (Modal Awal + Penjualan Tunai - Pengeluaran)
-        // Catatan: pengeluaran dianggap diambil dari laci tunai.
-        $expectedCash = $startingCash + $systemCashSales - $systemExpenses;
-
-        // Hitung selisih kas: (Uang Fisik Aktual - Estimasi Uang Kas Sistem)
-        $discrepancy = $request->actual_cash - $expectedCash;
-
-        // Simpan data rekonsiliasi kas harian baru
         BukuKasHarian::create([
             'date' => $today,
             'user_id' => $request->user()->id,
-            'starting_cash' => $startingCash,
-            'system_cash_sales' => $systemCashSales,
-            'system_qris_sales' => $systemQrisSales,
-            'system_expenses' => $systemExpenses,
-            'actual_cash' => $request->actual_cash,
-            'discrepancy' => $discrepancy,
+            'status' => 'open',
+            'starting_cash' => (int) $request->starting_cash,
+            'opened_at' => now(),
+        ]);
+
+        return redirect()->route('buku-kas-harian.index')->with('success', 'Kasir berhasil dibuka. Selamat berjualan!');
+    }
+
+    /**
+     * Malam hari: kasir menghitung uang fisik di laci dan menutup buku.
+     */
+    public function tutup(Request $request): RedirectResponse
+    {
+        $today = now()->toDateString();
+        $kasHariIni = BukuKasHarian::where('date', $today)->first();
+        if (! $kasHariIni) {
+            return back()->with('error', 'Kasir hari ini belum dibuka. Silakan buka kasir terlebih dahulu.');
+        }
+        if ($kasHariIni->status === 'closed') {
+            return back()->with('error', 'Buku kas hari ini sudah ditutup sebelumnya.');
+        }
+        $request->merge([
+            'actual_cash' => str_replace('.', '', (string) $request->actual_cash),
+        ]);
+        $request->validate([
+            'actual_cash' => 'required|numeric|min:0',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+        // Hitung ulang data sistem di server (tidak percaya angka dari browser)
+        $dataSistem = $this->hitungDataSistem($today);
+
+        // Rumus: uang yang seharusnya ada di laci
+        $expectedCash = $kasHariIni->starting_cash
+            + $dataSistem['penjualan_tunai']
+            - $dataSistem['pengeluaran_laci'];
+
+        $actualCash = (int) $request->actual_cash;
+
+        $kasHariIni->update([
+            'status' => 'closed',
+            'user_id' => $request->user()->id,
+            'system_cash_sales' => $dataSistem['penjualan_tunai'],
+            'system_qris_sales' => $dataSistem['penjualan_qris'],
+            'system_expenses' => $dataSistem['pengeluaran_laci'],
+            'actual_cash' => $actualCash,
+            'discrepancy' => $actualCash - $expectedCash,
+            'closed_at' => now(),
             'notes' => $request->notes,
         ]);
 
@@ -120,35 +122,60 @@ class BukuKasHarianController extends Controller
     }
 
     /**
-     * Update data tutup buku kasir (hanya admin)
+     * Update data tutup buku kasir (hanya admin).
      * Hanya bisa mengubah actual_cash dan notes; discrepancy dihitung ulang.
      */
-    public function update(Request $request, BukuKasHarian $bukuKasHarian)
+    public function update(Request $request, BukuKasHarian $bukuKasHarian): RedirectResponse
     {
+        if ($bukuKasHarian->status !== 'closed') {
+            return back()->with('error', 'Buku kas yang masih buka tidak bisa diedit. Tutup kasir terlebih dahulu.');
+        }
         // Bersihkan tanda titik ribuan dari input uang aktual
         $request->merge([
-            'actual_cash' => str_replace('.', '', $request->actual_cash),
+            'actual_cash' => str_replace('.', '', (string) $request->actual_cash),
         ]);
-
         $request->validate([
             'actual_cash' => 'required|numeric|min:0',
             'notes' => 'nullable|string|max:1000',
         ]);
-
         // Hitung ulang expected_cash dari data sistem yang sudah tersimpan
         $expectedCash = $bukuKasHarian->starting_cash
             + $bukuKasHarian->system_cash_sales
             - $bukuKasHarian->system_expenses;
 
-        // Hitung ulang selisih berdasarkan uang aktual baru
-        $discrepancy = $request->actual_cash - $expectedCash;
+        $actualCash = (int) $request->actual_cash;
 
         $bukuKasHarian->update([
-            'actual_cash' => $request->actual_cash,
-            'discrepancy' => $discrepancy,
+            'actual_cash' => $actualCash,
+            'discrepancy' => $actualCash - $expectedCash,
             'notes' => $request->notes,
         ]);
 
         return redirect()->route('buku-kas-harian.index')->with('success', 'Data buku kas harian berhasil diperbarui.');
+    }
+
+    /**
+     * Menghitung data keuangan sistem untuk satu tanggal.
+     * Pengeluaran yang dihitung HANYA yang sumber dananya dari laci kasir.
+     *
+     * @return array{penjualan_tunai: int, penjualan_qris: int, pengeluaran_laci: int}
+     */
+    private function hitungDataSistem(string $tanggal): array
+    {
+        $penjualan = Pesanan::sukses()
+            ->perTanggal($tanggal)
+            ->selectRaw('payment_method, SUM(total_amount) as total')
+            ->groupBy('payment_method')
+            ->pluck('total', 'payment_method');
+
+        $pengeluaranLaci = Pengeluaran::whereDate('date', $tanggal)
+            ->where('sumber_dana', 'laci_kasir')
+            ->sum('amount');
+
+        return [
+            'penjualan_tunai' => (int) ($penjualan['cash'] ?? 0),
+            'penjualan_qris' => (int) ($penjualan['qris'] ?? 0),
+            'pengeluaran_laci' => (int) $pengeluaranLaci,
+        ];
     }
 }

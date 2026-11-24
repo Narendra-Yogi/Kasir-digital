@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BukuKasHarian;
 use App\Models\Pengeluaran;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class PengeluaranController extends Controller
@@ -42,9 +44,16 @@ class PengeluaranController extends Controller
         $expenses = $pengeluaranQuery->paginate(20)->appends($request->query());
 
         return view('pengeluaran.index', compact(
-            'expenses', 'totalExpense', 'totalBelanjaHarian', 'totalOperasional', 'totalGaji', 'totalLainnya',
-            'totalBahan', 'totalLogistik',
-            'startDate', 'endDate'
+            'expenses',
+            'totalExpense',
+            'totalBelanjaHarian',
+            'totalOperasional',
+            'totalGaji',
+            'totalLainnya',
+            'totalBahan',
+            'totalLogistik',
+            'startDate',
+            'endDate'
         ));
     }
 
@@ -70,6 +79,7 @@ class PengeluaranController extends Controller
             'date' => 'required|date',
             'item_name' => 'required|string|max:255',
             'category' => 'required|in:belanja_harian,operasional,gaji,lainnya',
+            'sumber_dana' => 'required|in:laci_kasir,uang_luar',
             'amount' => 'required|numeric|min:0',
             'notes' => 'nullable|string',
         ]);
@@ -78,12 +88,44 @@ class PengeluaranController extends Controller
             'date' => $request->date,
             'item_name' => $request->item_name,
             'category' => $request->category,
+            'sumber_dana' => $request->sumber_dana,
             'amount' => $request->amount,
             'notes' => $request->notes,
             'created_by' => $request->user()->id,
         ]);
 
         return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil dicatat.');
+    }
+
+    /**
+     * Kasir mencatat pengeluaran darurat yang diambil dari laci kasir
+     * (contoh: beli gas, es batu). Hanya bisa saat kasir sedang buka.
+     */
+    public function storeLaci(Request $request): RedirectResponse
+    {
+        $request->merge([
+            'amount' => str_replace('.', '', (string) $request->amount),
+        ]);
+        $request->validate([
+            'item_name' => 'required|string|max:255',
+            'category' => 'required|in:belanja_harian,operasional,gaji,lainnya',
+            'amount' => 'required|numeric|min:1',
+            'notes' => 'nullable|string|max:255',
+        ]);
+        $kasHariIni = BukuKasHarian::where('date', now()->toDateString())->first();
+        if (! $kasHariIni || $kasHariIni->status !== 'open') {
+            return back()->with('error', 'Pengeluaran laci hanya bisa dicatat saat kasir sedang buka.');
+        }
+        Pengeluaran::create([
+            'date' => now()->toDateString(),
+            'item_name' => $request->item_name,
+            'category' => $request->category,
+            'sumber_dana' => 'laci_kasir',
+            'amount' => $request->amount,
+            'notes' => $request->notes,
+            'created_by' => $request->user()->id,
+        ]);
+        return back()->with('success', 'Pengeluaran dari laci kasir berhasil dicatat.');
     }
 
     /**
@@ -108,6 +150,7 @@ class PengeluaranController extends Controller
             'date' => 'required|date',
             'item_name' => 'required|string|max:255',
             'category' => 'required|in:belanja_harian,operasional,gaji,lainnya',
+            'sumber_dana' => 'required|in:laci_kasir,uang_luar',
             'amount' => 'required|numeric|min:0',
             'notes' => 'nullable|string',
         ]);
@@ -116,6 +159,7 @@ class PengeluaranController extends Controller
             'date' => $request->date,
             'item_name' => $request->item_name,
             'category' => $request->category,
+            'sumber_dana' => $request->sumber_dana,
             'amount' => $request->amount,
             'notes' => $request->notes,
             'updated_by' => $request->user()->id, // Catat admin yang mengedit data
@@ -159,10 +203,18 @@ class PengeluaranController extends Controller
         $totalLogistik = $totalOperasional;
 
         $pdf = Pdf::loadView('pdf.pengeluaran', compact(
-            'expenses', 'totalExpense', 'totalBelanjaHarian', 'totalOperasional', 'totalGaji', 'totalLainnya',
-            'totalBahan', 'totalLogistik', 'startDate', 'endDate'
+            'expenses',
+            'totalExpense',
+            'totalBelanjaHarian',
+            'totalOperasional',
+            'totalGaji',
+            'totalLainnya',
+            'totalBahan',
+            'totalLogistik',
+            'startDate',
+            'endDate'
         ))->setPaper('a4', 'portrait');
 
-        return $pdf->download('Pengeluaran-'.$startDate->format('dMY').'-'.$endDate->format('dMY').'.pdf');
+        return $pdf->download('Pengeluaran-' . $startDate->format('dMY') . '-' . $endDate->format('dMY') . '.pdf');
     }
 }

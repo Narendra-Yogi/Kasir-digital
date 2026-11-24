@@ -34,7 +34,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/kasir', [PosController::class, 'index'])->name('pos.index');
     Route::post('/kasir/checkout', [PosController::class, 'store'])->name('pos.store');
     Route::get('/kasir/struk/{id}', [PosController::class, 'struk'])->name('pos.struk');
-    Route::resource('buku-kas-harian', BukuKasHarianController::class)->only(['index', 'store']);
+    Route::get('/buku-kas-harian', [BukuKasHarianController::class, 'index'])->name('buku-kas-harian.index');
+    Route::post('/buku-kas-harian/buka', [BukuKasHarianController::class, 'buka'])->name('buku-kas-harian.buka');
+    Route::post('/buku-kas-harian/tutup', [BukuKasHarianController::class, 'tutup'])->name('buku-kas-harian.tutup');
+    Route::post('/pengeluaran-laci', [PengeluaranController::class, 'storeLaci'])->name('pengeluaran.storeLaci');
 
     // --- KHUSUS ADMIN ---
     Route::middleware(['role:admin'])->group(function () {

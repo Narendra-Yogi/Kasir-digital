@@ -41,6 +41,31 @@
                 </div>
 
                 <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Uangnya diambil dari mana?</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label
+                            class="flex items-start gap-3 p-4 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer has-checked:border-[#1c1410] has-checked:bg-white">
+                            <input type="radio" name="sumber_dana" value="uang_luar" class="mt-1" required
+                                {{ old('sumber_dana', $pengeluaran->sumber_dana ?? 'uang_luar') === 'uang_luar' ? 'checked' : '' }}>
+                            <span>
+                                <span class="block text-sm font-semibold">Uang owner / rekening</span>
+                                <span class="block text-xs text-gray-500 mt-0.5">Tidak mengurangi uang di laci kasir</span>
+                            </span>
+                        </label>
+                        <label
+                            class="flex items-start gap-3 p-4 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer has-checked:border-[#1c1410] has-checked:bg-white">
+                            <input type="radio" name="sumber_dana" value="laci_kasir" class="mt-1"
+                                {{ old('sumber_dana', $pengeluaran->sumber_dana ?? 'uang_luar') === 'laci_kasir' ? 'checked' : '' }}>
+                            <span>
+                                <span class="block text-sm font-semibold">Uang laci kasir</span>
+                                <span class="block text-xs text-gray-500 mt-0.5">Mengurangi uang di laci saat tutup
+                                    kasir</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
                     <label class="block text-sm font-bold text-gray-700 mb-2">Nama Barang / Keperluan</label>
                     <input type="text" name="item_name"
                         class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-brand-500 outline-none transition-all"
@@ -62,8 +87,7 @@
                 </div>
 
                 <div class="pt-4 border-t border-gray-100">
-                    <button type="submit"
-                        class="w-full btn-ink py-3.5 text-sm">Simpan
+                    <button type="submit" class="w-full btn-ink py-3.5 text-sm">Simpan
                         Pengeluaran</button>
                 </div>
             </form>

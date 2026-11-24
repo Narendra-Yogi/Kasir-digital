@@ -13,14 +13,25 @@ class BukuKasHarian extends Model
     protected $fillable = [
         'date',
         'user_id',
+        'status',
         'starting_cash',
         'system_cash_sales',
         'system_qris_sales',
         'system_expenses',
         'actual_cash',
         'discrepancy',
+        'opened_at',
+        'closed_at',
         'notes',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'opened_at' => 'datetime',
+            'closed_at' => 'datetime',
+        ];
+    }
 
     /**
      * Relasi ke model Pengguna (Kasir yang bertugas menutup kas)

@@ -14,6 +14,7 @@ class Pengeluaran extends Model
         'date',
         'item_name',
         'category',
+        'sumber_dana',
         'amount',
         'notes',
         'created_by',
@@ -33,9 +34,19 @@ class Pengeluaran extends Model
         'lainnya' => 'Lainnya',
     ];
 
+    public const SUMBER_DANA_LABEL = [
+        'laci_kasir' => 'Uang Laci Kasir',
+        'uang_luar' => 'Uang Owner / Rekening',
+    ];
+
     public static function labelKategori(string $kategori): string
     {
         return self::KATEGORI_LABEL[$kategori] ?? ucfirst($kategori);
+    }
+
+    public static function labelSumberDana(?string $sumber): string
+    {
+        return self::SUMBER_DANA_LABEL[$sumber ?? 'uang_luar'] ?? 'Uang Owner / Rekening';
     }
 
     /**
