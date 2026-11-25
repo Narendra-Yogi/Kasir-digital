@@ -28,12 +28,13 @@ class BukuKasHarianController extends Controller
             ->get();
 
         // Data real-time sistem hari ini (penjualan tunai, QRIS, pengeluaran laci)
-        $dataSistem = $this->hitungDataSistem($today);
+        $dataSistem = $this->hitungDataSistem($today, $kasHariIni?->opened_at);
 
         // Daftar pengeluaran yang diambil dari laci kasir hari ini
         $pengeluaranLaciHariIni = Pengeluaran::with('user')
             ->whereDate('date', $today)
             ->where('sumber_dana', 'laci_kasir')
+            ->when($kasHariIni?->opened_at, fn($query, $openedAt) => $query->where('created_at', '>=', $openedAt))
             ->latest()
             ->get();
 
@@ -97,7 +98,7 @@ class BukuKasHarianController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
         // Hitung ulang data sistem di server (tidak percaya angka dari browser)
-        $dataSistem = $this->hitungDataSistem($today);
+        $dataSistem = $this->hitungDataSistem($today, $kasHariIni->opened_at);
 
         // Rumus: uang yang seharusnya ada di laci
         $expectedCash = $kasHariIni->starting_cash
@@ -160,18 +161,18 @@ class BukuKasHarianController extends Controller
      *
      * @return array{penjualan_tunai: int, penjualan_qris: int, pengeluaran_laci: int}
      */
-    private function hitungDataSistem(string $tanggal): array
+    private function hitungDataSistem(string $tanggal, $openedAt = null): array
     {
         $penjualan = Pesanan::sukses()
             ->perTanggal($tanggal)
+            ->when($openedAt, fn($query) => $query->where('created_at', '>=', $openedAt))
             ->selectRaw('payment_method, SUM(total_amount) as total')
             ->groupBy('payment_method')
             ->pluck('total', 'payment_method');
-
         $pengeluaranLaci = Pengeluaran::whereDate('date', $tanggal)
             ->where('sumber_dana', 'laci_kasir')
+            ->when($openedAt, fn($query) => $query->where('created_at', '>=', $openedAt))
             ->sum('amount');
-
         return [
             'penjualan_tunai' => (int) ($penjualan['cash'] ?? 0),
             'penjualan_qris' => (int) ($penjualan['qris'] ?? 0),

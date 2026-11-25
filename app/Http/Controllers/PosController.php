@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BukuKasHarian;
 use App\Models\DetailPesanan;
 use App\Models\Kategori;
 use App\Models\Menu;
@@ -17,6 +18,16 @@ class PosController extends Controller
 {
     public function index()
     {
+        $kasHariIni = BukuKasHarian::where('date', now()->toDateString())->first();
+        if (! $kasHariIni) {
+            return redirect()->route('buku-kas-harian.index')
+                ->with('error', 'Silakan buka kasir dan isi modal awal terlebih dahulu sebelum memulai transaksi.');
+        }
+        if ($kasHariIni->status === 'closed') {
+            return redirect()->route('buku-kas-harian.index')
+                ->with('error', 'Buku kas hari ini sudah ditutup. Transaksi baru tidak dapat dilakukan.');
+        }
+
         // Cache query kategori selama 5 menit untuk kurangi latency ke database remote
         $categories = Cache::remember('pos_categories', 300, function () {
             return Kategori::with(['items' => function ($query) {
@@ -31,6 +42,14 @@ class PosController extends Controller
 
     public function store(Request $request)
     {
+        $kasHariIni = BukuKasHarian::where('date', now()->toDateString())
+            ->where('status', 'open')
+            ->first();
+        if (! $kasHariIni) {
+            return redirect()->route('buku-kas-harian.index')
+                ->with('error', 'Transaksi ditolak! Kasir hari ini belum dibuka atau sudah ditutup.');
+        }
+
         $request->validate([
             'customer_name' => 'nullable|string|max:255',
             'payment_method' => 'required|in:cash,qris',
@@ -55,7 +74,7 @@ class PosController extends Controller
             // padahal totalnya lebih besar dari stok.
             $qtyPerItem = collect($request->cart)
                 ->groupBy('item_id')
-                ->map(fn ($rows) => (int) $rows->sum('quantity'));
+                ->map(fn($rows) => (int) $rows->sum('quantity'));
 
             $totalAmount = 0;
 
@@ -84,7 +103,7 @@ class PosController extends Controller
             for ($attempt = 1; $attempt <= 5; $attempt++) {
                 try {
                     $order = Pesanan::create([
-                        'invoice_number' => 'INV-'.date('ymd').'-'.str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
+                        'invoice_number' => 'INV-' . date('ymd') . '-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
                         'user_id' => Auth::id(),
                         'customer_name' => $request->customer_name,
                         'total_amount' => $totalAmount,
@@ -131,7 +150,7 @@ class PosController extends Controller
             Cache::forget('pos_categories');
 
             return redirect()->route('pos.index')->with([
-                'success' => 'Transaksi sukses! Kembalian: Rp '.number_format($order->change, 0, ',', '.'),
+                'success' => 'Transaksi sukses! Kembalian: Rp ' . number_format($order->change, 0, ',', '.'),
                 'order_id' => $order->id,
             ]);
         } catch (QueryException $e) {
@@ -146,15 +165,15 @@ class PosController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return back()->with('error', 'Gagal memproses transaksi: '.$e->getMessage());
+            return back()->with('error', 'Gagal memproses transaksi: ' . $e->getMessage());
         }
     }
 
     public function struk(int $id)
     {
         $order = Pesanan::with([
-            'orderDetails.item' => fn ($query) => $query->withTrashed(),
-            'user' => fn ($query) => $query->withTrashed(),
+            'orderDetails.item' => fn($query) => $query->withTrashed(),
+            'user' => fn($query) => $query->withTrashed(),
         ])->findOrFail($id);
 
         return view('pos.struk', compact('order'));
