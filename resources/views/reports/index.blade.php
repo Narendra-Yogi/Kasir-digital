@@ -137,20 +137,32 @@
 
     {{-- Cari + filter status + export --}}
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div class="relative w-full sm:w-72">
-            <input type="text" id="searchInput" placeholder="Cari invoice, pelanggan…" class="field pl-10">
-            <svg class="w-4 h-4 text-[#b3a897] absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            <form action="{{ route('reports.index') }}" method="GET" class="relative w-full sm:w-80 flex gap-2">
+                <input type="hidden" name="start_date" value="{{ $tanggalMulai->format('Y-m-d') }}">
+                <input type="hidden" name="end_date" value="{{ $tanggalSelesai->format('Y-m-d') }}">
+                <input type="hidden" name="status" value="{{ $statusFilter ?? 'all' }}">
+                <div class="relative flex-1">
+                    <input type="text" name="search" id="searchInput" value="{{ $search ?? '' }}" placeholder="Cari invoice, pelanggan… (Enter)" class="field pl-10">
+                    <svg class="w-4 h-4 text-[#b3a897] absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                @if(!empty($search))
+                    <a href="{{ route('reports.index', ['start_date' => $tanggalMulai->format('Y-m-d'), 'end_date' => $tanggalSelesai->format('Y-m-d'), 'status' => $statusFilter ?? 'all']) }}" class="btn-outline px-3 py-2 text-xs">Reset</a>
+                @endif
+            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                @php $currentStatus = $statusFilter ?? 'all'; @endphp
+                <a href="{{ route('reports.index', ['start_date' => $tanggalMulai->format('Y-m-d'), 'end_date' => $tanggalSelesai->format('Y-m-d'), 'search' => $search ?? '', 'status' => 'all']) }}"
+                class="filter-pill {{ $currentStatus === 'all' ? 'active' : '' }}">Semua</a>
+                <a href="{{ route('reports.index', ['start_date' => $tanggalMulai->format('Y-m-d'), 'end_date' => $tanggalSelesai->format('Y-m-d'), 'search' => $search ?? '', 'status' => 'success']) }}"
+                class="filter-pill {{ $currentStatus === 'success' ? 'active' : '' }}">Sukses</a>
+                <a href="{{ route('reports.index', ['start_date' => $tanggalMulai->format('Y-m-d'), 'end_date' => $tanggalSelesai->format('Y-m-d'), 'search' => $search ?? '', 'status' => 'cancelled']) }}"
+                class="filter-pill {{ $currentStatus === 'cancelled' ? 'active' : '' }}">Batal</a>
+                <a href="{{ route('reports.exportSalesPdf', ['start_date' => $tanggalMulai->format('Y-m-d'), 'end_date' => $tanggalSelesai->format('Y-m-d')]) }}" class="btn-ink text-[13px] px-4 py-2.5 inline-flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Export PDF
+                </a>
+            </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-filter="all" class="filter-pill active">Semua</button>
-            <button type="button" data-filter="success" class="filter-pill">Sukses</button>
-            <button type="button" data-filter="cancelled" class="filter-pill">Batal</button>
-            <a href="{{ route('reports.exportSalesPdf', ['start_date' => $tanggalMulai->format('Y-m-d'), 'end_date' => $tanggalSelesai->format('Y-m-d')]) }}" class="btn-ink text-[13px] px-4 py-2.5 inline-flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                Export PDF
-            </a>
-        </div>
-    </div>
 </div>
 
 {{-- Tabel laporan --}}
@@ -202,9 +214,16 @@
                     </td>
                     <td class="px-4 lg:px-6 py-3.5 text-center">
                         @if($order->status === 'success')
-                            <button type="button" onclick="confirmCancel({{ $order->id }}, '{{ $order->invoice_number }}')" class="text-[13px] font-medium text-[#931b13] hover:underline">
-                                Batalkan
-                            </button>
+                            <div class="inline-flex items-center justify-center gap-3">
+                                <a href="{{ route('pos.struk', $order->id) }}" target="_blank" class="text-[13px] font-medium text-[#1c1410] hover:underline inline-flex items-center gap-1" title="Cetak Ulang Struk">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                                    Struk
+                                </a>
+                                <span class="text-[#e8e0d3]">|</span>
+                                <button type="button" onclick="confirmCancel({{ $order->id }}, '{{ $order->invoice_number }}')" class="text-[13px] font-medium text-[#931b13] hover:underline">
+                                    Batalkan
+                                </button>
+                            </div>
                             <form id="cancel-form-{{ $order->id }}" action="{{ route('orders.cancel', $order->id) }}" method="POST" class="hidden">
                                 @csrf
                                 @method('PATCH')

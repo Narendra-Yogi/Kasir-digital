@@ -58,7 +58,7 @@
                 </div>
                 <div class="flex items-center gap-2.5 w-full md:w-auto">
                     <div class="relative flex-1 md:w-64">
-                        <svg class="w-[18px] h-[18px] absolute left-3 top-3 text-[#b3a897]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <svg class="w-[18px] h-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-[#b3a897] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         <input type="text" id="searchInput" onkeyup="filterMenu()" class="field pl-10" placeholder="Cari menu…">
                     </div>
                 </div>

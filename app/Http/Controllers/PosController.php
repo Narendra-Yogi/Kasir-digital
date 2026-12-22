@@ -7,12 +7,14 @@ use App\Models\DetailPesanan;
 use App\Models\Kategori;
 use App\Models\Menu;
 use App\Models\Pesanan;
+use App\Models\PengaturanToko;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+
 
 class PosController extends Controller
 {
@@ -172,10 +174,12 @@ class PosController extends Controller
     public function struk(int $id)
     {
         $order = Pesanan::with([
-            'orderDetails.item' => fn($query) => $query->withTrashed(),
-            'user' => fn($query) => $query->withTrashed(),
+            'orderDetails.item' => fn ($query) => $query->withTrashed(),
+            'user' => fn ($query) => $query->withTrashed(),
         ])->findOrFail($id);
 
-        return view('pos.struk', compact('order'));
+        $toko = PengaturanToko::ambil();
+
+        return view('pos.struk', compact('order', 'toko'));
     }
 }

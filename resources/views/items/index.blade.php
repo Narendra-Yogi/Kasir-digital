@@ -42,7 +42,23 @@
                     </td>
                     <td class="px-6 py-3.5 text-[#57504a] text-[13px]">{{ $item->category->name }}</td>
                     <td class="px-6 py-3.5 font-semibold text-[13px] tnum">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
-                    <td class="px-6 py-3.5 font-medium text-[13px] tnum">{{ $item->stock }}</td>
+                    <td class="px-6 py-3.5">
+                        <div class="inline-flex items-center gap-2">
+                            <span class="font-semibold text-[13px] tnum">{{ $item->stock }}</span>
+                            <button type="button"
+                                onclick="ubahStokCepat({{ $item->id }}, '{{ addslashes($item->name) }}', {{ $item->stock }})"
+                                class="text-xs px-2 py-1 rounded-lg border border-[#e8e0d3] bg-[#faf7f2] hover:border-[#1c1410] text-[#57504a] hover:text-[#1c1410] font-medium transition-colors cursor-pointer"
+                                title="Update stok cepat">
+                                + Stok
+                            </button>
+                        </div>
+                        <form id="stok-form-{{ $item->id }}" action="{{ route('items.updateStok', $item->id) }}" method="POST" class="hidden">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="mode" id="stok-mode-{{ $item->id }}">
+                            <input type="hidden" name="amount" id="stok-amount-{{ $item->id }}">
+                        </form>
+                    </td>
                     <td class="px-6 py-3.5">
                         @if(!$item->is_available || $item->stock === 0)
                             <span class="pill pill-danger">Habis</span>
@@ -75,4 +91,52 @@
         </table>
     </div>
 </div>
+<script>
+    function ubahStokCepat(id, namaMenu, stokSekarang) {
+        Swal.fire({
+            title: 'Update Stok Cepat',
+            html: `
+                <p class="text-sm text-[#57504a] mb-3"><strong>${namaMenu}</strong> · Stok saat ini: <strong>${stokSekarang}</strong></p>
+                <div class="text-left space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-[#57504a] mb-1">Pilih Cara Update</label>
+                        <select id="swal-stok-mode" class="field">
+                            <option value="add">+ Tambah ke stok sekarang</option>
+                            <option value="set">= Atur ulang stok menjadi angka ini</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-[#57504a] mb-1">Jumlah</label>
+                        <input type="number" id="swal-stok-amount" class="field" min="0" value="10" placeholder="Masukkan jumlah stok">
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonColor: '#1c1410',
+            cancelButtonColor: '#57504a',
+            confirmButtonText: 'Simpan Stok',
+            cancelButtonText: 'Batal',
+            didOpen: () => {
+                const input = document.getElementById('swal-stok-amount');
+                input.focus();
+                input.select();
+            },
+            preConfirm: () => {
+                const mode = document.getElementById('swal-stok-mode').value;
+                const amount = document.getElementById('swal-stok-amount').value;
+                if (amount === '' || parseInt(amount) < 0) {
+                    Swal.showValidationMessage('Masukkan angka stok minimal 0');
+                    return false;
+                }
+                return { mode, amount: parseInt(amount) };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('stok-mode-' + id).value = result.value.mode;
+                document.getElementById('stok-amount-' + id).value = result.value.amount;
+                document.getElementById('stok-form-' + id).submit();
+            }
+        });
+    }
+</script>
 @endsection

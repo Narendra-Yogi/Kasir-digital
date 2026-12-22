@@ -86,6 +86,7 @@ input:focus-visible {
     .card-pad { padding: 1.75rem; }
 }
 .hairline-b { border-bottom: 1px solid var(--color-line-soft); }
+@layer components {
 .field {
     width: 100%;
     border: 1px solid var(--color-line);
@@ -101,6 +102,7 @@ input:focus-visible {
     outline: none;
     border-color: var(--color-brand-500);
     box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.12);
+    }
 }
 .btn-ink {
     background: var(--color-ink);

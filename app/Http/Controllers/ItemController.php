@@ -124,4 +124,25 @@ class ItemController extends Controller
 
         return redirect()->route('items.index')->with('success', 'Menu berhasil dihapus.');
     }
+
+    public function updateStok(Request $request, Menu $item)
+    {
+        $request->validate([
+            'mode' => 'required|in:add,set',
+            'amount' => 'required|integer|min:0',
+        ]);
+
+        $stokBaru = $request->mode === 'add'
+            ? $item->stock + (int) $request->amount
+            : (int) $request->amount;
+
+        $item->update([
+            'stock' => $stokBaru,
+            'updated_by' => $request->user()->id,
+        ]);
+
+        Cache::forget('pos_categories');
+
+        return redirect()->route('items.index')->with('success', "Stok '{$item->name}' berhasil diperbarui menjadi {$stokBaru}.");
+    }
 }

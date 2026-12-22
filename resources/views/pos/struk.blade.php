@@ -5,20 +5,45 @@
     <title>Struk - {{ $order->invoice_number }}</title>
     <style>
         /* Ukuran standar printer kasir thermal 58mm */
-        @page { margin: 0; }
-        body { font-family: monospace; width: 50mm; margin: 0 auto; padding: 10px; font-size: 12px; color: #000; }
+        @page {
+            size: 58mm auto;
+            margin: 0;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: monospace;
+            width: 58mm;
+            margin: 0 auto;
+            padding: 4mm;
+            font-size: 11px;
+            color: #000;
+        }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .flex-between { display: flex; justify-content: space-between; }
-        hr { border-top: 1px dashed #000; border-bottom: none; margin: 10px 0; }
+        hr { border-top: 1px dashed #000; border-bottom: none; margin: 8px 0; }
         .fw-bold { font-weight: bold; }
-        @media print { .no-print { display: none; } }
+        @media print {
+            body {
+                width: 58mm;
+                margin: 0;
+                padding: 2mm 3mm;
+            }
+            .no-print { display: none; }
+        }
     </style>
 </head>
 <body onload="window.print()">
     <div class="text-center">
-        <h3 style="margin-bottom: 2px;">GEPREK LEGEND</h3>
-        <p style="margin-top: 0; font-size: 10px;">Jl. Raya Kuliner No. 1</p>
+        <h3 style="margin-bottom: 2px; text-transform: uppercase;">{{ $toko->store_name }}</h3>
+        @if($toko->store_address)
+            <p style="margin: 0; font-size: 10px;">{{ $toko->store_address }}</p>
+        @endif
+        @if($toko->store_phone)
+            <p style="margin: 2px 0 0 0; font-size: 10px;">Telp: {{ $toko->store_phone }}</p>
+        @endif
     </div>
     <hr>
     <div>
@@ -56,7 +81,7 @@
     </div>
     <hr>
     <div class="text-center" style="font-size: 10px;">
-        <p>Terima Kasih Atas Kunjungan Anda!</p>
+        <p>{{ $toko->receipt_footer ?? 'Terima Kasih Atas Kunjungan Anda!' }}</p>
     </div>
 </body>
 </html>

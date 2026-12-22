@@ -90,7 +90,7 @@
                 <div class="summary-box red">
                     <div class="summary-label">Total Pengeluaran</div>
                     <div class="summary-value red">Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</div>
-                    <div class="summary-note">Belanja + operasional + gaji</div>
+                    <div class="summary-note">Laci Rp {{ number_format($pengeluaranLaci ?? 0, 0, ',', '.') }} · Owner Rp {{ number_format($pengeluaranLuar ?? 0, 0, ',', '.') }}</div>
                 </div>
             </div>
             <div class="summary-card">

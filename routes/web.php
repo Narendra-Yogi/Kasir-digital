@@ -10,6 +10,7 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PengaturanTokoController;
 
 // --- ROUTE AUTENTIKASI ---
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -46,6 +47,7 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.resetPassword');
         Route::resource('categories', CategoryController::class);
         Route::resource('items', ItemController::class);
+        Route::patch('/items/{item}/stok', [ItemController::class, 'updateStok'])->name('items.updateStok');
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/rekap', [ReportController::class, 'rekap'])->name('reports.rekap');
         Route::get('/reports/daily', [ReportController::class, 'dailyReport'])->name('reports.daily');
@@ -58,5 +60,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pengeluaran/export-pdf', [PengeluaranController::class, 'exportPdf'])->name('pengeluaran.exportPdf');
 
         Route::resource('pengeluaran', PengeluaranController::class);
+
+        Route::get('/pengaturan-toko', [PengaturanTokoController::class, 'edit'])->name('pengaturan-toko.edit');
+        Route::put('/pengaturan-toko', [PengaturanTokoController::class, 'update'])->name('pengaturan-toko.update');
     });
 });

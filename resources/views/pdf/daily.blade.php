@@ -121,18 +121,25 @@
         <div class="section">
             <div class="section-title">III. PENGELUARAN HARI INI</div>
             <table>
-                <thead><tr><th class="text-left">Item / keperluan (kategori)</th><th class="text-right" style="width: 120px;">Harga</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th class="text-left">Item / keperluan (kategori)</th>
+                        <th class="text-center" style="width: 90px;">Sumber Dana</th>
+                        <th class="text-right" style="width: 120px;">Harga</th>
+                    </tr>
+                </thead>
                 <tbody>
                     @forelse($pengeluaran as $exp)
                     <tr>
                         <td style="font-size: 8px;">{{ $exp->item_name }} ({{ $labelKat[$exp->category] ?? $exp->category }})</td>
+                        <td class="text-center" style="font-size: 8px;">{{ $exp->sumber_dana === 'laci_kasir' ? 'Laci Kasir' : 'Uang Owner' }}</td>
                         <td class="text-right" style="font-size: 8px;">Rp {{ number_format($exp->amount, 0, ',', '.') }}</td>
                     </tr>
                     @empty
                     <tr><td colspan="2" class="text-center text-muted">Tidak ada pengeluaran.</td></tr>
                     @endforelse
                     <tr class="total-row">
-                        <td class="text-right">TOTAL</td>
+                        <td colspan="2" class="text-right">TOTAL (Laci: Rp {{ number_format($pengeluaranLaci ?? 0, 0, ',', '.') }} | Owner: Rp {{ number_format($pengeluaranLuar ?? 0, 0, ',', '.') }})</td>
                         <td class="text-right text-red" style="font-size: 9px;">Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</td>
                     </tr>
                 </tbody>
@@ -147,7 +154,7 @@
             </div>
             <div class="profit-right">
                 <div class="profit-detail">Pemasukan: Rp {{ number_format($totalPenjualan, 0, ',', '.') }}</div>
-                <div class="profit-detail">Pengeluaran: Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</div>
+                <div class="profit-detail">Pengeluaran: Rp {{ number_format($totalPengeluaran, 0, ',', '.') }} (Laci Rp {{ number_format($pengeluaranLaci ?? 0, 0, ',', '.') }} · Owner Rp {{ number_format($pengeluaranLuar ?? 0, 0, ',', '.') }})</div>
                 <div class="profit-detail" style="margin-top: 5px;">Dicetak oleh: {{ auth()->user()->name }}</div>
             </div>
         </div>

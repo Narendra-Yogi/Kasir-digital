@@ -58,18 +58,28 @@ class ReportController extends Controller
             $dataGrafikMini[] = (int) ($pendapatanHarian->has($formatTanggal) ? $pendapatanHarian[$formatTanggal]->total : 0);
         }
 
+        $search = trim((string) $request->get('search', ''));
+        $statusFilter = $request->get('status', 'all');
         $pesanan = Pesanan::with(['user', 'orderDetails.item' => function ($query) {
             $query->withTrashed();
         }])
             ->antaraTanggal($tanggalMulai, $tanggalSelesai)
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('invoice_number', 'like', "%{$search}%")
+                        ->orWhere('customer_name', 'like', "%{$search}%");
+                });
+            })
+            ->when(in_array($statusFilter, ['success', 'cancelled'], true), function ($query) use ($statusFilter) {
+                $query->where('status', $statusFilter);
+            })
             ->latest('id')
             ->paginate(20)
             ->appends($request->query());
-
         return view('reports.index', compact(
             'pesanan', 'totalPendapatan', 'totalTransaksi', 'totalDibatalkan',
             'rataRataTransaksi', 'jumlahTunai', 'jumlahQris', 'tanggalMulai', 'tanggalSelesai',
-            'produkTerlaris', 'labelGrafikMini', 'dataGrafikMini'
+            'produkTerlaris', 'labelGrafikMini', 'dataGrafikMini', 'search', 'statusFilter'
         ));
     }
 
@@ -244,6 +254,11 @@ class ReportController extends Controller
             ->groupBy('date')
             ->get()->keyBy('date');
 
+        $pengeluaranPerSumber = Pengeluaran::whereBetween('date', [$tanggalMulai->format('Y-m-d'), $tanggalSelesai->format('Y-m-d')])
+            ->selectRaw('sumber_dana, SUM(amount) as total')
+            ->groupBy('sumber_dana')
+            ->pluck('total', 'sumber_dana');
+
         $pengeluaranPerKategori = Pengeluaran::whereBetween('date', [$tanggalMulai->format('Y-m-d'), $tanggalSelesai->format('Y-m-d')])
             ->selectRaw('category, SUM(amount) as total')
             ->groupBy('category')
@@ -369,6 +384,8 @@ class ReportController extends Controller
             'jumlahTunai' => $jumlahTunai,
             'jumlahQris' => $jumlahQris,
             'pengeluaranPerKategori' => $pengeluaranPerKategori,
+            'pengeluaranLaci' => (int) ($pengeluaranPerSumber['laci_kasir'] ?? 0),
+            'pengeluaranLuar' => (int) ($pengeluaranPerSumber['uang_luar'] ?? 0),
             'stokMenipis' => $stokMenipis,
         ];
 
@@ -406,6 +423,8 @@ class ReportController extends Controller
             ->get();
 
         $pengeluaranPerKategori = $pengeluaran->groupBy('category')->map(fn ($rows) => $rows->sum('amount'));
+        $pengeluaranLaci = $pengeluaran->where('sumber_dana', 'laci_kasir')->sum('amount');
+        $pengeluaranLuar = $pengeluaran->where('sumber_dana', 'uang_luar')->sum('amount');
 
         $stokMenipis = Menu::where('stock', '<', 5)->orderBy('stock')->limit(5)->get();
 
@@ -420,6 +439,8 @@ class ReportController extends Controller
             'pesanan' => $pesanan,
             'pengeluaran' => $pengeluaran,
             'pengeluaranPerKategori' => $pengeluaranPerKategori,
+            'pengeluaranLaci' => $pengeluaranLaci,
+            'pengeluaranLuar' => $pengeluaranLuar,
             'stokMenipis' => $stokMenipis,
             'totalPenjualan' => $totalPenjualan,
             'totalPengeluaran' => $totalPengeluaran,

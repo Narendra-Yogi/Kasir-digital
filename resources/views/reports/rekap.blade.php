@@ -72,7 +72,7 @@
         <div class="p-5">
             <p class="metric-label">Total pengeluaran</p>
             <p class="metric-value text-lg lg:text-xl mt-1.5">Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</p>
-            <p class="text-xs text-[#8a8179] mt-1.5">Belanja {{ number_format($pengeluaranPerKategori['belanja_harian'] ?? 0, 0, ',', '.') != '0' ? '· Rp '.number_format($pengeluaranPerKategori['belanja_harian'] ?? 0, 0, ',', '.') : 'operasional & gaji' }}</p>
+            <p class="text-xs text-[#8a8179] mt-1.5">Laci Rp {{ number_format($pengeluaranLaci ?? 0, 0, ',', '.') }} · Owner Rp {{ number_format($pengeluaranLuar ?? 0, 0, ',', '.') }}</p>
         </div>
         <div class="p-5 bg-[#17110c]">
             <p class="text-[13px] text-stone-400">{{ $isUntung ? 'Hasil bersih (Untung)' : 'Hasil bersih (Rugi)' }}</p>
@@ -126,6 +126,16 @@
                 <span class="tnum font-semibold">Rp {{ number_format($val, 0, ',', '.') }} <span class="text-xs font-normal text-[#8a8179]">{{ $pct }}%</span></span>
             </div>
             @endforeach
+        </div>
+        <div class="mt-3 pt-3 border-t border-[#f1ebe0] space-y-1.5 text-xs">
+            <div class="flex justify-between items-center">
+                <span class="text-[#8a8179]">Dari Laci Kasir</span>
+                <span class="tnum font-semibold text-[#7a5c14]">Rp {{ number_format($pengeluaranLaci ?? 0, 0, ',', '.') }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-[#8a8179]">Dari Uang Owner</span>
+                <span class="tnum font-semibold text-[#3d4c5c]">Rp {{ number_format($pengeluaranLuar ?? 0, 0, ',', '.') }}</span>
+            </div>
         </div>
     </div>
     <div class="card card-pad">

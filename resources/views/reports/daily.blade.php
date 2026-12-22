@@ -49,7 +49,7 @@
         <div class="p-5">
             <p class="metric-label">Pengeluaran</p>
             <p class="metric-value text-lg lg:text-xl mt-1.5">Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</p>
-            <p class="text-xs text-[#8a8179] mt-1.5">{{ $pengeluaran->count() }} catatan</p>
+            <p class="text-xs text-[#8a8179] mt-1.5">Laci Rp {{ number_format($pengeluaranLaci ?? 0, 0, ',', '.') }} · Owner Rp {{ number_format($pengeluaranLuar ?? 0, 0, ',', '.') }}</p>
         </div>
         <div class="p-5">
             <p class="metric-label">Rata-rata transaksi</p>
@@ -225,6 +225,7 @@
             <thead>
                 <tr class="border-y border-[#e8e0d3]">
                     <th class="py-2.5 text-[11px] font-semibold text-[#7a7268] text-left">Item / keperluan</th>
+                    <th class="w-36 py-2.5 text-[11px] font-semibold text-[#7a7268] text-left">Sumber dana</th>
                     <th class="w-32 py-2.5 text-[11px] font-semibold text-[#7a7268] text-right">Harga</th>
                 </tr>
             </thead>
@@ -232,10 +233,15 @@
                 @forelse($pengeluaran as $exp)
                 <tr>
                     <td class="text-[13px] py-2">{{ $exp->item_name }} <span class="text-xs text-[#8a8179]">· {{ $labelKat[$exp->category] ?? $exp->category }}</span></td>
+                    <td class="py-2">
+                        <span class="pill {{ $exp->sumber_dana === 'laci_kasir' ? 'pill-warn' : 'pill-info' }}">
+                            {{ $exp->sumber_dana === 'laci_kasir' ? 'Laci Kasir' : 'Uang Owner' }}
+                        </span>
+                    </td>
                     <td class="text-right text-[13px] tnum py-2">Rp {{ number_format($exp->amount, 0, ',', '.') }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="2" class="text-center text-[13px] text-[#8a8179] py-4">Tidak ada pengeluaran.</td></tr>
+                <tr><td colspan="3" class="text-center text-[13px] text-[#8a8179] py-4">Tidak ada pengeluaran.</td></tr>
                 @endforelse
             </tbody>
         </table>
